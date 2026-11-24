@@ -68,6 +68,12 @@ export function revokeBlobUrls() {
 
 // ---- 画面遷移 ----
 
+// アプリの名前とキャッチコピー
+export const APP_NAME = 'Sowing Days';
+export const APP_FULL_NAME = 'Sowing Days – 菜園ダイアリー';
+export const TAGLINE_EN = 'Every harvest begins with a sowing day.';
+export const TAGLINE_JA = 'たねをまく日から、収穫の日まで一緒に';
+
 export function navigate(hash, { replace = false } = {}) {
   if (replace) location.replace(hash);
   else location.hash = hash;

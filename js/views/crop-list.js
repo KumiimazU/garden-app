@@ -1,7 +1,7 @@
 // ① 一覧（エリア別 / すべて）
 
 import * as db from '../db.js';
-import { esc, formatDate, shortDate, roundLabel, compareCrops, areaChip, todayStr } from '../utils.js';
+import { esc, formatDate, shortDate, roundLabel, compareCrops, areaChip, todayStr, TAGLINE_EN, TAGLINE_JA } from '../utils.js';
 import { stampEmoji, sortStamps } from '../stamps.js';
 import { moonOfDay } from '../moon.js';
 
@@ -16,7 +16,6 @@ function saveMode(m) {
 export async function render(ctx) {
   const [areas, crops, records] = await Promise.all([db.listAreas(), db.listCrops(), db.listRecords()]);
   ctx.setHeader({
-    title: '菜園きろく',
     actions: [
       { href: '#/calendar', icon: '📅', label: 'カレンダー' },
       { href: '#/notes', icon: '📖', label: 'ノート' },
@@ -131,6 +130,8 @@ export async function render(ctx) {
       ctx.el.innerHTML = `
         <div class="welcome">
           <p class="welcome-icon">🌱</p>
+          <p class="tagline">${TAGLINE_JA}</p>
+          <p class="tagline-en">${TAGLINE_EN}</p>
           <p>まずは植えた野菜を登録しましょう。</p>
           <a class="btn btn-primary btn-big" href="#/crop/new">＋ 作付けを追加</a>
           <p class="hint">エリアの名前は ⚙️設定 で変えられます。</p>

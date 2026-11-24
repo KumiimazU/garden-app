@@ -1,7 +1,7 @@
 {
-  "name": "菜園きろく",
-  "short_name": "菜園きろく",
-  "description": "家庭菜園の作業を記録するアプリ",
+  "name": "Sowing Days – 菜園ダイアリー",
+  "short_name": "Sowing Days",
+  "description": "たねをまく日から、収穫の日まで一緒に",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",

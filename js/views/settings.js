@@ -1,7 +1,7 @@
 // 設定：エリアの編集・バックアップ
 
 import * as db from '../db.js';
-import { esc, uuid, AREA_COLORS, toast } from '../utils.js';
+import { esc, uuid, AREA_COLORS, toast, APP_FULL_NAME, TAGLINE_EN, TAGLINE_JA } from '../utils.js';
 import { exportBackup, importBackup, saveFile } from '../backup.js';
 
 export async function render(ctx) {
@@ -44,6 +44,13 @@ export async function render(ctx) {
       <label class="btn">⬆️ 読み込む<input type="file" accept="application/json,.json" data-act="import" hidden></label>
     </div>
     ${storageText ? `<p class="hint">${esc(storageText)}</p>` : ''}
+
+    <div class="about">
+      <p class="about-icon">🌱</p>
+      <p class="about-name">${APP_FULL_NAME}</p>
+      <p class="tagline">${TAGLINE_JA}</p>
+      <p class="tagline-en">${TAGLINE_EN}</p>
+    </div>
   `;
 
   const el = ctx.el;

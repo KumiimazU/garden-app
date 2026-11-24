@@ -1,5 +1,11 @@
 # 家庭菜園記録アプリ
 
+## アプリ名・キャッチコピー
+- 英語名：Sowing Days – Your Garden Diary
+- 日本語名：Sowing Days – 菜園ダイアリー（ホーム画面の表示は「Sowing Days」）
+- キャッチコピー：Every harvest begins with a sowing day. ／ たねをまく日から、収穫の日まで一緒に
+- 内部の名前（IndexedDB の garden-app、バックアップの app: 'garden-app'）は変えない。変えると既存データやバックアップが読めなくなる
+
 ## 方針
 - HTML/CSS/JavaScript のみ（フレームワークなし）、PWAとしてスマホのホーム画面で使う
 - データはIndexedDBに保存（サーバーなし）

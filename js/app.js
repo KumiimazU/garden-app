@@ -1,7 +1,7 @@
 // 起動と画面切り替え（URL の #/... で表示する画面を決める）
 
 import * as db from './db.js';
-import { esc, revokeBlobUrls, navigate } from './utils.js';
+import { esc, revokeBlobUrls, navigate, APP_NAME, APP_FULL_NAME } from './utils.js';
 import * as cropList from './views/crop-list.js';
 import * as cropDetail from './views/crop-detail.js';
 import * as cropForm from './views/crop-form.js';
@@ -49,9 +49,9 @@ function goBackOr(hash) {
   else navigate(hash, { replace: true });
 }
 
-function applyHeader({ title = '菜園きろく', back = null, actions = [] }) {
+function applyHeader({ title = APP_NAME, back = null, actions = [] }) {
   titleEl.textContent = title;
-  document.title = title === '菜園きろく' ? title : `${title} - 菜園きろく`;
+  document.title = title === APP_NAME ? APP_FULL_NAME : `${title} – ${APP_NAME}`;
   backBtn.hidden = !back;
   backBtn.onclick = back ? () => goBackOr(back) : null;
   actionsEl.innerHTML = actions.map((a) =>
@@ -85,7 +85,7 @@ async function route(e) {
 
   const el = document.createElement('div');
   el.className = 'view';
-  let header = { title: '菜園きろく' };
+  let header = { title: APP_NAME };
   const ctx = {
     el, params, query,
     setHeader: (h) => { header = h; },

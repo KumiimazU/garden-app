@@ -787,3 +787,10 @@ input[type="date"].input { appearance: none; -webkit-appearance: none; }
   cursor: pointer;
 }
 .kind-opt[aria-pressed="true"] { border-color: var(--green); background: var(--green-soft); }
+
+/* ---- アプリ名・キャッチコピー ---- */
+.tagline { margin: 4px 0; font-weight: 700; font-size: 17px; color: var(--green-dark); }
+.tagline-en { margin: 0 0 16px; font-style: italic; font-size: 14px; color: var(--muted); }
+.about { margin: 40px 0 10px; padding-top: 20px; border-top: 1px solid var(--border); text-align: center; }
+.about-icon { margin: 0; font-size: 40px; }
+.about-name { margin: 6px 0; font-weight: 700; font-size: 18px; }
