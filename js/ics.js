@@ -1,5 +1,7 @@
-// 予定のリマインド：.ics ファイルを作ってスマホのカレンダーアプリに追加してもらう
-// 予定の日の朝7時からの予定として書き出し、通知（VALARM）を付ける。
+// 予定のリマインド
+// ・Google カレンダー：予定の入った「予定を追加」画面を開く（Android の Google カレンダーは .ics を開けないため）
+// ・ほかのカレンダーアプリ：.ics ファイルを作って追加してもらう
+// .ics は予定の日の朝7時からの予定として書き出し、通知（VALARM）を付ける。
 // 終日の予定にしないのは、Google カレンダーが読み込み時に通知を外しても、
 // 時刻のある予定ならいつもの通知設定で知らせてくれるため。
 // UID は予定の id から作るので、同じ予定を書き出し直すと上書きできるアプリもある。
@@ -78,7 +80,28 @@ export function buildPlanIcs({ id, date, memo }, what, when = 'morning') {
   return new File([text], `sowing-days-${date}.ics`, { type: 'text/calendar' });
 }
 
-// ダウンロードする（Android では通知の「開く」やダウンロード一覧からカレンダーアプリで開ける）
+const pad = (n) => String(n).padStart(2, '0');
+const compact = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+
+// Google カレンダーの「予定を追加」画面の URL
+// Google カレンダーは通知の時刻を指定できず、その人の通知設定（例：30分前）で知らせる。
+// そのため通知したい時刻に予定そのものを置く：朝 → 当日7時、夜 → 前の日の20時「明日：〜」
+export function googleCalendarUrl({ date, memo }, what, when = 'morning') {
+  const [y, m, d] = date.split('-').map(Number);
+  const evening = when === 'evening';
+  const day = new Date(y, m - 1, d - (evening ? 1 : 0));
+  const start = `${compact(day)}T${evening ? '200000' : '070000'}`;
+  const end = `${compact(day)}T${evening ? '203000' : '073000'}`;
+  const q = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `${evening ? '明日：' : ''}${what}（${APP_NAME}）`,
+    dates: `${start}/${end}`,
+    details: [evening ? `${m}月${d}日の予定` : '', memo].filter(Boolean).join('\n'),
+  });
+  return `https://calendar.google.com/calendar/render?${q.toString()}`;
+}
+
+// ダウンロードする（ダウンロードしたファイルをカレンダーアプリで開いて追加する）
 export function downloadFile(file) {
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');

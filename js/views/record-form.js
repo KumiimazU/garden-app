@@ -7,7 +7,7 @@
 import * as db from '../db.js';
 import { esc, uuid, todayStr, roundLabel, compareCrops, blobUrl, toast } from '../utils.js';
 import { STAMPS, STAMP_MAP, sortStamps } from '../stamps.js';
-import { REMIND_OPTIONS, loadRemindWhen, saveRemindWhen, buildPlanIcs, downloadFile } from '../ics.js';
+import { REMIND_OPTIONS, loadRemindWhen, saveRemindWhen, buildPlanIcs, downloadFile, googleCalendarUrl } from '../ics.js';
 import { processPhoto } from '../photo.js';
 import { moonOfDay } from '../moon.js';
 
@@ -133,11 +133,13 @@ export async function render(ctx) {
 
       <div class="field remind-field" data-plan-only>
         <span class="label">🔔 リマインド <span class="optional">（任意）</span></span>
-        <p class="hint">スマホのカレンダーアプリに予定を追加して、通知で知らせてもらえます。</p>
+        <p class="hint">カレンダーアプリに予定を追加して、通知で知らせてもらえます。</p>
         <div class="seg remind-seg" role="group" aria-label="通知の時刻">
           ${REMIND_OPTIONS.map((o) => `<button type="button" data-remind="${o.id}">${o.label}</button>`).join('')}
         </div>
-        <button type="button" class="btn btn-big" data-act="remind">🔔 保存してカレンダーに追加</button>
+        <button type="button" class="btn btn-big" data-act="remind-google">🔔 保存して Google カレンダーに追加</button>
+        <p class="hint">開いた画面で「保存」を押すと追加されます。</p>
+        <button type="button" class="btn-small" data-act="remind-ics">ほかのカレンダーアプリ用のファイル（.ics）</button>
       </div>
 
       <div class="bottom-bar">
@@ -304,7 +306,8 @@ export async function render(ctx) {
     saveRemindWhen(remindWhen);
     drawRemind();
   });
-  el.querySelector('[data-act="remind"]').addEventListener('click', () => save({ remind: true }));
+  el.querySelector('[data-act="remind-google"]').addEventListener('click', () => save({ remind: 'google' }));
+  el.querySelector('[data-act="remind-ics"]').addEventListener('click', () => save({ remind: 'ics' }));
 
   // カレンダーアプリに出す予定の名前：「🍅トマト 追肥・土寄せ」。スタンプがなければメモの1行目
   const planTitle = (memo) => {
@@ -340,8 +343,10 @@ export async function render(ctx) {
       return;
     }
     const id = record?.id || uuid();
-    // ダウンロードはボタンを押した流れのまま先に始める（保存を待つとブラウザに止められることがある）
-    if (remind && plan) {
+    // カレンダーを開く・ダウンロードは、ボタンを押した流れのまま先に始める（保存を待つとブラウザに止められることがある）
+    if (remind === 'google' && plan) {
+      window.open(googleCalendarUrl({ date, memo }, planTitle(memo), remindWhen), '_blank', 'noopener');
+    } else if (remind === 'ics' && plan) {
       downloadFile(buildPlanIcs({ id, date, memo }, planTitle(memo), remindWhen));
     }
     saving = true;
@@ -361,7 +366,8 @@ export async function render(ctx) {
         newPhotos: plan ? [] : state.newPhotos.map(({ blob, thumb }) => ({ blob, thumb })),
         removedPhotoIds: state.removedPhotoIds,
       });
-      if (plan && remind) toast('保存しました。ダウンロードしたファイルを開くとカレンダーに追加できます');
+      if (plan && remind === 'google') toast('保存しました。Google カレンダーの画面で「保存」を押してください');
+      else if (plan && remind === 'ics') toast('保存しました。ダウンロードしたファイルを開くとカレンダーに追加できます');
       else if (plan) toast('予定を入れました');
       else if (wasPlan) toast('予定を記録にしました');
       else toast(state.cropIds.size > 1 ? `${state.cropIds.size}つの野菜に記録しました` : '記録しました');

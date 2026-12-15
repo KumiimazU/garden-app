@@ -2,7 +2,7 @@
 // 表示はキャッシュから即座に返し、裏で最新版を取りに行く（次回起動時に反映）。
 // ファイルを追加したら ASSETS に足し、公開時は CACHE の番号を上げる。
 
-const CACHE = 'garden-app-v6';
+const CACHE = 'garden-app-v7';
 const ASSETS = [
   './',
   'index.html',
