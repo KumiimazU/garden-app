@@ -6,7 +6,8 @@
 
 import * as db from '../db.js';
 import { esc, uuid, todayStr, roundLabel, compareCrops, blobUrl, toast } from '../utils.js';
-import { STAMPS } from '../stamps.js';
+import { STAMPS, STAMP_MAP, sortStamps } from '../stamps.js';
+import { REMIND_OPTIONS, loadRemindWhen, saveRemindWhen, buildPlanIcs, downloadFile } from '../ics.js';
 import { processPhoto } from '../photo.js';
 import { moonOfDay } from '../moon.js';
 
@@ -128,6 +129,15 @@ export async function render(ctx) {
       <div class="field">
         <label class="label" for="f-date">日付 <span class="moon-inline" data-moon></span></label>
         <input id="f-date" class="input" type="date" value="${esc(state.date)}" required>
+      </div>
+
+      <div class="field remind-field" data-plan-only>
+        <span class="label">🔔 リマインド <span class="optional">（任意）</span></span>
+        <p class="hint">スマホのカレンダーアプリに予定を追加して、通知で知らせてもらえます。</p>
+        <div class="seg remind-seg" role="group" aria-label="通知の時刻">
+          ${REMIND_OPTIONS.map((o) => `<button type="button" data-remind="${o.id}">${o.label}</button>`).join('')}
+        </div>
+        <button type="button" class="btn btn-big" data-act="remind">🔔 保存してカレンダーに追加</button>
       </div>
 
       <div class="bottom-bar">
@@ -283,10 +293,34 @@ export async function render(ctx) {
     });
   }
 
+  // ---- リマインド（通知の時刻を選んで、保存と一緒に .ics を書き出す） ----
+  let remindWhen = loadRemindWhen();
+  const drawRemind = () => el.querySelectorAll('[data-remind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.remind === remindWhen)));
+  drawRemind();
+  el.querySelector('.remind-seg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-remind]');
+    if (!b) return;
+    remindWhen = b.dataset.remind;
+    saveRemindWhen(remindWhen);
+    drawRemind();
+  });
+  el.querySelector('[data-act="remind"]').addEventListener('click', () => save({ remind: true }));
+
+  // カレンダーアプリに出す予定の名前：「🍅トマト 追肥・土寄せ」。スタンプがなければメモの1行目
+  const planTitle = (memo) => {
+    const names = [...state.cropIds].map((id) => cropMap.get(id)).filter(Boolean).map((c) => `${c.icon}${c.name}`);
+    const work = sortStamps([...state.stamps]).map((id) => STAMP_MAP[id]?.label || id).join('・');
+    return [names.join('・'), work || memo.split('\n')[0]].filter(Boolean).join(' ') || '畑の作業';
+  };
+
   // ---- 保存 ----
   let saving = false;
-  el.querySelector('form').addEventListener('submit', async (e) => {
+  el.querySelector('form').addEventListener('submit', (e) => {
     e.preventDefault();
+    save();
+  });
+
+  async function save({ remind = false } = {}) {
     if (saving) return;
     if (processing > 0) { toast('写真を準備中です。少し待ってください'); return; }
     const memo = el.querySelector('#f-memo').value.trim();
@@ -305,13 +339,18 @@ export async function render(ctx) {
       toast('スタンプ・写真・メモのどれかを入れてください');
       return;
     }
+    const id = record?.id || uuid();
+    // ダウンロードはボタンを押した流れのまま先に始める（保存を待つとブラウザに止められることがある）
+    if (remind && plan) {
+      downloadFile(buildPlanIcs({ id, date, memo }, planTitle(memo), remindWhen));
+    }
     saving = true;
     try {
       const { kind: _oldKind, ...base } = record || {};
       await db.saveRecord({
         ...base,
         ...(plan ? { kind: 'plan' } : {}),
-        id: record?.id || uuid(),
+        id,
         cropIds: [...state.cropIds],
         date,
         stamps: [...state.stamps],
@@ -322,7 +361,8 @@ export async function render(ctx) {
         newPhotos: plan ? [] : state.newPhotos.map(({ blob, thumb }) => ({ blob, thumb })),
         removedPhotoIds: state.removedPhotoIds,
       });
-      if (plan) toast('予定を入れました');
+      if (plan && remind) toast('保存しました。ダウンロードしたファイルを開くとカレンダーに追加できます');
+      else if (plan) toast('予定を入れました');
       else if (wasPlan) toast('予定を記録にしました');
       else toast(state.cropIds.size > 1 ? `${state.cropIds.size}つの野菜に記録しました` : '記録しました');
       ctx.goBackOr(backHash);
@@ -330,5 +370,5 @@ export async function render(ctx) {
       saving = false;
       toast('保存できませんでした：' + err.message);
     }
-  });
+  }
 }

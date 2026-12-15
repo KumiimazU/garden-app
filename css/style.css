@@ -699,6 +699,10 @@ input[type="date"].input { appearance: none; -webkit-appearance: none; }
 .day-record.is-plan .day-crops { color: var(--plan-text); }
 .kind-seg button { font-size: 17px; }
 .done-btn { margin-top: 0; }
+.remind-field { padding: 14px; border: 1.5px dashed var(--plan); border-radius: var(--radius); background: var(--accent-soft); }
+.remind-field .seg { margin: 8px 0 0; background: var(--surface-sunken); }
+.remind-field .btn-big { margin: 12px 0 0; }
+.remind-seg button { font-size: 15px; }
 .plan-list { padding: 4px 14px; }
 .plan-item {
   display: block;
