@@ -32,6 +32,7 @@ export async function render(ctx) {
   // 作付けごとの最新の記録
   const latest = new Map();
   for (const r of records) {
+    if (db.isPlan(r)) continue;
     for (const cid of r.cropIds) {
       const cur = latest.get(cid);
       if (!cur || r.date > cur.date || (r.date === cur.date && r.createdAt > cur.createdAt)) latest.set(cid, r);

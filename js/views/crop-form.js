@@ -179,7 +179,7 @@ export async function render(ctx) {
     el.querySelector('[data-act="delete"]').addEventListener('click', async () => {
       const n = (await db.listRecordsByCrop(editId)).length;
       const msg = `「${crop.name}」を削除しますか？\n` +
-        (n ? `この作付けの記録 ${n}件も削除されます（ほかの野菜と一緒の記録は残ります）。\n` : '') +
+        (n ? `この作付けの記録・予定 ${n}件も削除されます（ほかの野菜と一緒の記録は残ります）。\n` : '') +
         '元に戻せません。';
       if (!confirm(msg)) return;
       await db.deleteCrop(editId);

@@ -45,6 +45,8 @@
   --mark-start: var(--green-dark);   /* 年表示：種蒔き・植え付け */
   --mark-harvest: var(--accent);     /* 年表示：収穫 */
   --mark-pest: var(--observe);       /* 年表示：病害虫 */
+  --plan: var(--accent);             /* 予定の点線枠 */
+  --plan-text: var(--accent-text);   /* 予定の文字 */
 
   /* 危険な操作（削除） */
   --danger: #b83a2e;
@@ -682,6 +684,33 @@ input[type="date"].input { appearance: none; -webkit-appearance: none; }
 .day-record .thumb { width: 64px; height: 64px; display: block; }
 .day-record .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .day-add { width: 100%; margin-top: 10px; }
+.day-sub { margin: 12px 0 2px; font-size: 14px; color: var(--muted); }
+
+/* ---- 予定（点線の枠で記録と見分ける） ---- */
+.cal-plan {
+  display: inline-block;
+  padding: 0 1px;
+  border: 1.5px dashed var(--plan);
+  border-radius: 5px;
+  margin-right: 1px;
+}
+.cal-legend { margin: 8px 2px 0; font-size: 13px; color: var(--muted); }
+.cal-legend .cal-plan { font-size: 12px; }
+.day-record.is-plan .day-crops { color: var(--plan-text); }
+.kind-seg button { font-size: 17px; }
+.done-btn { margin-top: 0; }
+.plan-list { padding: 4px 14px; }
+.plan-item {
+  display: block;
+  padding: 10px 0;
+  color: var(--text);
+  text-decoration: none;
+}
+.plan-item + .plan-item { border-top: 1px solid var(--border); }
+.plan-date { display: block; font-weight: 700; }
+.plan-item.overdue .plan-date { color: var(--muted); }
+.plan-what { display: block; margin-top: 2px; }
+.plan-memo { color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
 
 /* ---- カレンダー：年 ---- */
 .yr-chart { --label-w: 108px; }

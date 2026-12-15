@@ -28,7 +28,7 @@ export async function renderYear(ctx, el, { y, go }) {
   const inYear = crops.filter((c) => c.startedAt <= yLast && endOf(c) >= yFirst).sort(compareCrops);
 
   const recsByCrop = new Map();
-  records.forEach((r) => r.cropIds.forEach((id) => {
+  records.filter((r) => !db.isPlan(r)).forEach((r) => r.cropIds.forEach((id) => {
     if (!recsByCrop.has(id)) recsByCrop.set(id, []);
     recsByCrop.get(id).push(r);
   }));

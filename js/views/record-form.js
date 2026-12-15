@@ -1,7 +1,8 @@
-// ③ 記録する（スタンプ・写真・メモ）
+// ③ 記録する（スタンプ・写真・メモ）／予定を入れる（スタンプ・メモ）
 // #/record/new?crop=ID   その作付けの記録
 // #/record/new           まとめて記録（野菜を選ぶ）
-// #/record/ID/edit       記録の編集
+// #/record/ID/edit       記録・予定の編集
+// &kind=plan を付けると「予定」で開く。画面上部の切り替えで記録⇔予定を選べる
 
 import * as db from '../db.js';
 import { esc, uuid, todayStr, roundLabel, compareCrops, blobUrl, toast } from '../utils.js';
@@ -32,9 +33,13 @@ export async function render(ctx) {
   }
   const isEdit = !!editId;
   const isBulk = !isEdit && !fromCrop;
-  ctx.setHeader({ title: isEdit ? '記録を編集' : (isBulk ? 'まとめて記録' : '記録する'), back: backHash });
+  const titleFor = (kind) => {
+    if (kind === 'plan') return isEdit ? '予定を編集' : '予定を入れる';
+    return isEdit ? '記録を編集' : (isBulk ? 'まとめて記録' : '記録する');
+  };
 
   const state = {
+    kind: record ? (db.isPlan(record) ? 'plan' : 'record') : (ctx.query.kind === 'plan' ? 'plan' : 'record'),
     date: record?.date || initialDate,
     cropIds: new Set(record?.cropIds || (fromCrop ? [fromCrop] : [])),
     stamps: new Set(record?.stamps || []),
@@ -43,6 +48,8 @@ export async function render(ctx) {
     removedPhotoIds: [],
     newPhotos: [], // { blob, thumb, url }
   };
+  const wasPlan = state.kind === 'plan';
+  ctx.setHeader({ title: titleFor(state.kind), back: backHash });
 
   const cropMap = new Map(crops.map((c) => [c.id, c]));
   const areaIds = new Set(areas.map((a) => a.id));
@@ -75,6 +82,13 @@ export async function render(ctx) {
 
   ctx.el.innerHTML = `
     <form class="form" novalidate>
+      <div class="seg kind-seg" role="group" aria-label="記録か予定か">
+        <button type="button" data-kind="record">📝 記録</button>
+        <button type="button" data-kind="plan">📌 予定</button>
+      </div>
+      <p class="hint" data-plan-only>これからする作業を入れておくと、カレンダーに表示されます。野菜は選ばなくてもかまいません。</p>
+      ${isEdit && wasPlan ? '<button type="button" class="btn btn-big done-btn" data-act="done">✅ やったので記録にする</button>' : ''}
+
       <div class="field">
         <span class="label">野菜</span>
         <div class="target-summary"></div>
@@ -92,11 +106,12 @@ export async function render(ctx) {
       </div>
 
       <div class="field">
-        <span class="label">したこと・様子</span>
+        <span class="label" data-record-only>したこと・様子</span>
+        <span class="label" data-plan-only>する作業</span>
         ${stampSections}
       </div>
 
-      <div class="field">
+      <div class="field" data-record-only>
         <span class="label">写真</span>
         <div class="photo-btns">
           <label class="btn">📷 撮る<input type="file" accept="image/*" capture="environment" data-photo-input hidden></label>
@@ -128,6 +143,25 @@ export async function render(ctx) {
   const previews = el.querySelector('.photo-previews');
   if (isBulk) toggleBtn.hidden = true;
 
+  // ---- 記録 / 予定 の切り替え ----
+  const drawKind = () => {
+    const plan = state.kind === 'plan';
+    el.querySelectorAll('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === state.kind)));
+    el.querySelectorAll('[data-plan-only]').forEach((x) => { x.hidden = !plan; });
+    el.querySelectorAll('[data-record-only]').forEach((x) => { x.hidden = plan; });
+    const doneBtn = el.querySelector('[data-act="done"]');
+    if (doneBtn) doneBtn.hidden = !plan;
+    const title = titleFor(state.kind);
+    document.getElementById('title').textContent = title;
+    drawSummary();
+  };
+  el.querySelector('.kind-seg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-kind]');
+    if (!b || b.dataset.kind === state.kind) return;
+    state.kind = b.dataset.kind;
+    drawKind();
+  });
+
   // 日付の横に月齢を出す（日付を変えたら更新）
   const dateInput = el.querySelector('#f-date');
   const moonEl = el.querySelector('[data-moon]');
@@ -144,10 +178,18 @@ export async function render(ctx) {
     const selected = [...state.cropIds].map((id) => cropMap.get(id)).filter(Boolean);
     summary.innerHTML = selected.length
       ? selected.map((c) => `<span class="target-chip">${esc(c.icon)} ${esc(c.name)}${c.variety ? ` <small>${esc(c.variety)}</small>` : ''}</span>`).join('')
-      : '<span class="hint">↓ 記録する野菜を選んでください</span>';
+      : `<span class="hint">${state.kind === 'plan' ? '野菜を選ばなくても予定は入れられます' : '↓ 記録する野菜を選んでください'}</span>`;
     picker.querySelectorAll('.crop-chip').forEach((b) => b.setAttribute('aria-pressed', String(state.cropIds.has(b.dataset.crop))));
   };
-  drawSummary();
+  drawKind();
+
+  // 予定が済んだら：記録に切り替える（先の日付の予定なら今日にする）。保存は「保存する」で
+  el.querySelector('[data-act="done"]')?.addEventListener('click', () => {
+    state.kind = 'record';
+    if (dateInput.value > todayStr()) { dateInput.value = todayStr(); drawMoon(); }
+    drawKind();
+    toast('記録に切り替えました。写真やメモを足して「保存する」を押してください');
+  });
 
   toggleBtn.addEventListener('click', () => {
     picker.hidden = !picker.hidden;
@@ -231,7 +273,10 @@ export async function render(ctx) {
   // ---- 削除 ----
   if (isEdit) {
     el.querySelector('[data-act="delete"]').addEventListener('click', async () => {
-      if (!confirm('この記録を削除しますか？\n（写真も削除されます。元に戻せません）')) return;
+      const msg = state.kind === 'plan' && !state.keptPhotoIds.length
+        ? 'この予定を削除しますか？\n（元に戻せません）'
+        : 'この記録を削除しますか？\n（写真も削除されます。元に戻せません）';
+      if (!confirm(msg)) return;
       await db.deleteRecord(editId);
       toast('削除しました');
       ctx.goBackOr(backHash);
@@ -246,19 +291,26 @@ export async function render(ctx) {
     if (processing > 0) { toast('写真を準備中です。少し待ってください'); return; }
     const memo = el.querySelector('#f-memo').value.trim();
     const date = el.querySelector('#f-date').value || todayStr();
-    if (state.cropIds.size === 0) {
+    const plan = state.kind === 'plan';
+    if (!plan && state.cropIds.size === 0) {
       toast('野菜を選んでください');
       picker.hidden = false;
       return;
     }
-    if (state.stamps.size === 0 && !memo && state.newPhotos.length === 0 && state.keptPhotoIds.length === 0) {
+    if (plan && state.stamps.size === 0 && !memo) {
+      toast('する作業のスタンプかメモを入れてください');
+      return;
+    }
+    if (!plan && state.stamps.size === 0 && !memo && state.newPhotos.length === 0 && state.keptPhotoIds.length === 0) {
       toast('スタンプ・写真・メモのどれかを入れてください');
       return;
     }
     saving = true;
     try {
+      const { kind: _oldKind, ...base } = record || {};
       await db.saveRecord({
-        ...(record || {}),
+        ...base,
+        ...(plan ? { kind: 'plan' } : {}),
         id: record?.id || uuid(),
         cropIds: [...state.cropIds],
         date,
@@ -266,10 +318,13 @@ export async function render(ctx) {
         memo,
         photoIds: state.keptPhotoIds,
       }, {
-        newPhotos: state.newPhotos.map(({ blob, thumb }) => ({ blob, thumb })),
+        // 予定には写真を付けない（記録から予定に切り替えたときも写真は残す）
+        newPhotos: plan ? [] : state.newPhotos.map(({ blob, thumb }) => ({ blob, thumb })),
         removedPhotoIds: state.removedPhotoIds,
       });
-      toast(state.cropIds.size > 1 ? `${state.cropIds.size}つの野菜に記録しました` : '記録しました');
+      if (plan) toast('予定を入れました');
+      else if (wasPlan) toast('予定を記録にしました');
+      else toast(state.cropIds.size > 1 ? `${state.cropIds.size}つの野菜に記録しました` : '記録しました');
       ctx.goBackOr(backHash);
     } catch (err) {
       saving = false;

@@ -169,6 +169,10 @@ export function deleteCrop(id) {
 }
 
 // ---- records ----
+// 記録と予定は同じストアに入れる。予定は kind: 'plan'（kind がないものは記録）。
+// 予定は野菜を選ばなくてもよい（cropIds が空のこともある）。写真は付けない。
+
+export const isPlan = (r) => r.kind === 'plan';
 
 export function sortRecords(records) {
   return records.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
